@@ -1,18 +1,17 @@
 import asyncio
-from contextlib import suppress
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import DESCENDING, IndexModel
-from bson import ObjectId
-import os
 import logging
+import os
+from contextlib import suppress
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict, BeforeValidator
-from typing import Annotated, Optional
-from datetime import datetime, timezone
+from typing import Annotated
 
+from bson import ObjectId
+from dotenv import load_dotenv
+from fastapi import APIRouter, FastAPI
+from motor.motor_asyncio import AsyncIOMotorClient
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pymongo import IndexModel
+from starlette.middleware.cors import CORSMiddleware
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -21,9 +20,7 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-INDEXES: dict[str, list[IndexModel]] = {
-    "leads": [IndexModel([("created_at", DESCENDING)], name="created_at_desc")],
-}
+INDEXES: dict[str, list[IndexModel]] = {}
 
 
 async def ensure_indexes() -> None:
@@ -42,7 +39,7 @@ PyObjectId = Annotated[str, BeforeValidator(lambda v: str(v) if isinstance(v, Ob
 
 class BaseDocument(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-    id: Optional[PyObjectId] = Field(default=None, alias="_id")
+    id: PyObjectId | None = Field(default=None, alias="_id")
 
     def to_mongo(self) -> dict:
         return self.model_dump(by_alias=True, exclude={"id"})
@@ -52,27 +49,9 @@ class BaseDocument(BaseModel):
         return cls.model_validate(doc)
 
 
-class LeadCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
-    business_name: str = Field(default="", max_length=160)
-    phone: str = Field(min_length=5, max_length=40)
-    holding_back: str = Field(default="", max_length=2000)
-
-
-class Lead(BaseDocument, LeadCreate):
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-
-
 @api_router.get("/")
 async def root():
     return {"message": "ClickBee Media API"}
-
-
-@api_router.post("/leads")
-async def create_lead(payload: LeadCreate):
-    lead = Lead(**payload.model_dump())
-    result = await db.leads.insert_one(lead.to_mongo())
-    return {"ok": True, "id": str(result.inserted_id)}
 
 
 app.include_router(api_router)

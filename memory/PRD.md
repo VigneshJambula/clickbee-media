@@ -20,3 +20,10 @@ Follow-up: "can you make a scrolling animation of services and hover effects and
 - P0: real WhatsApp link, GA4/GTM/Pixel IDs, real numbers/projects/testimonials/team, contract policy
 - P1: private admin page to view booking requests; email notification on new booking
 - P2: real showreel video in lightbox; SEO sitemap/OG images
+
+## Static conversion (Dec 2026)
+- Frontend no longer calls the backend. Booking form opens WhatsApp with details pre-filled (`bookingWhatsAppUrl` in BookingModal.js), using `WHATSAPP_LINK` in `src/data/copy.js` (still a placeholder; form shows a clear "not connected" message until set).
+- `/api/leads` endpoint and Lead models removed from backend/server.py.
+- Static hosting: `yarn build` in /frontend outputs `build/` (also writes 404.html SPA fallback); `public/_redirects`, `frontend/vercel.json`, root `netlify.toml` added. Site assumes hosting at domain root.
+- Code pushed earlier to github.com/VigneshJambula/clickbee-media (static changes not yet pushed).
+- Backlog: set real WhatsApp link, real GA4/GTM/Meta IDs, real projects/testimonials; decide on Emergent platform scripts in public/index.html for external hosting.

@@ -1,15 +1,23 @@
 import { useState } from "react";
-import axios from "axios";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, ArrowUpRight, Loader2, CheckCircle2 } from "lucide-react";
-import { BOOKING } from "@/data/copy";
+import { X, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { BOOKING, WHATSAPP_LINK } from "@/data/copy";
 import { useUI } from "@/context/UIContext";
 import { Corners, Rec } from "@/components/ui-cb/Bits";
 import { WhatsAppLink } from "@/components/layout/WhatsApp";
 import { trackEvent } from "@/lib/analytics";
 
-const API = process.env.REACT_APP_BACKEND_URL ? `${process.env.REACT_APP_BACKEND_URL}/api` : null;
+// Static site: there is no server. The form opens WhatsApp with the details pre-filled.
+export const bookingWhatsAppUrl = (link, f) => {
+  const url = new URL(link);
+  const lines = ["Hi ClickBee, I'd like to book my free call.", `Name: ${f.name.trim()}`];
+  if (f.business_name.trim()) lines.push(`Business: ${f.business_name.trim()}`);
+  lines.push(`Phone: ${f.phone.trim()}`);
+  if (f.holding_back.trim()) lines.push(`What's holding me back: ${f.holding_back.trim()}`);
+  url.searchParams.set("text", lines.join("\n"));
+  return url.toString();
+};
 const EMPTY = { name: "", business_name: "", phone: "", holding_back: "" };
 
 const Field = ({ id, label, textarea, ...props }) => {
@@ -27,8 +35,8 @@ const Field = ({ id, label, textarea, ...props }) => {
 const Success = ({ onClose }) => (
   <div data-testid="booking-success" className="py-10 text-center">
     <CheckCircle2 className="mx-auto text-[#FFB800]" size={44} strokeWidth={1.5} />
-    <h3 className="mt-5 text-2xl font-bold">Got it. Thank you.</h3>
-    <p className="mx-auto mt-3 max-w-xs text-[#A3A3A3]">We'll reach out on the number you gave us to set up your free call.</p>
+    <h3 className="mt-5 text-2xl font-bold">One last step.</h3>
+    <p className="mx-auto mt-3 max-w-xs text-[#A3A3A3]">WhatsApp has opened with your details filled in. Press send there and we'll set up your free call.</p>
     <button data-testid="booking-success-close" onClick={onClose} className="btn-ghost mt-8">Close</button>
   </div>
 );
@@ -45,19 +53,13 @@ export const BookingModal = () => {
     if (!v) setTimeout(() => { setStatus("idle"); setError(""); }, 400);
   };
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim()) { setError("Please add your name and a phone / WhatsApp number."); return; }
-    if (!API) { setError("Booking isn't connected yet. Please use WhatsApp for now."); return; }
-    setStatus("loading"); setError("");
-    try {
-      await axios.post(`${API}/leads`, form);
-      trackEvent("generate_lead", { form: "book_call" });
-      setForm(EMPTY); setStatus("done");
-    } catch (err) {
-      setStatus("idle");
-      setError(err?.response?.data?.detail?.[0]?.msg ?? "Something went wrong. Please try again or message us on WhatsApp.");
-    }
+    if (WHATSAPP_LINK.startsWith("[")) { setError("Booking isn't connected yet: the WhatsApp link has not been set."); return; }
+    window.open(bookingWhatsAppUrl(WHATSAPP_LINK, form), "_blank", "noopener,noreferrer");
+    trackEvent("generate_lead", { form: "book_call" });
+    setForm(EMPTY); setStatus("done"); setError("");
   };
 
   return (
@@ -93,8 +95,8 @@ export const BookingModal = () => {
                       <Field id="holding" label={BOOKING.fields.holding} value={form.holding_back} onChange={set("holding_back")} textarea />
                       {error && <p data-testid="booking-error" role="alert" className="text-sm text-[#FF8A80]">{error}</p>}
                       <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-                        <button type="submit" data-testid="booking-submit-btn" disabled={status === "loading"} className="btn-gold flex-1 justify-center disabled:opacity-70">
-                          {status === "loading" ? <Loader2 size={18} className="animate-spin" /> : <>Book My Free Call <ArrowUpRight size={18} /></>}
+                        <button type="submit" data-testid="booking-submit-btn" className="btn-gold flex-1 justify-center">
+                          Book My Free Call <ArrowUpRight size={18} />
                         </button>
                         <WhatsAppLink testId="booking-whatsapp-btn" className="btn-ghost justify-center">Chat on WhatsApp</WhatsAppLink>
                       </div>
