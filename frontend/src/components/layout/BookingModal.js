@@ -1,10 +1,11 @@
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { X, ArrowUpRight } from "lucide-react";
 import { BOOKING, WHATSAPP_LINK } from "@/data/copy";
 import { useUI } from "@/context/UIContext";
 import { Corners, Rec } from "@/components/ui-cb/Bits";
+import { Logo } from "@/components/layout/Logo";
 import { WhatsAppLink } from "@/components/layout/WhatsApp";
 import { trackEvent } from "@/lib/analytics";
 
@@ -32,13 +33,40 @@ const Field = ({ id, label, textarea, ...props }) => {
   );
 };
 
-const Success = ({ onClose }) => (
-  <div data-testid="booking-success" className="py-10 text-center">
-    <CheckCircle2 className="mx-auto text-[#FFB800]" size={44} strokeWidth={1.5} />
-    <h3 className="mt-5 text-2xl font-bold">One last step.</h3>
-    <p className="mx-auto mt-3 max-w-xs text-[#A3A3A3]">WhatsApp has opened with your details filled in. Press send there and we'll set up your free call.</p>
-    <button data-testid="booking-success-close" onClick={onClose} className="btn-ghost mt-8">Close</button>
-  </div>
+const NEXT_STEPS = [
+  ["Press send in WhatsApp", "Your details are already typed out. Nothing reaches us until you hit send."],
+  ["We reply in the same chat", "We'll message you back there to fix a time that suits you."],
+  ["We talk about your growth", "A real conversation about what's holding you back. No fluff, no 50-page proposal."],
+];
+
+const Success = ({ onClose, url }) => (
+  <motion.div data-testid="booking-success" className="relative pt-7" initial="hide" animate="show"
+    variants={{ show: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } } }}>
+    {[
+      <Logo key="logo" testId="booking-success-logo" className="w-32" />,
+      <h3 key="h" data-testid="booking-success-title" className="mt-6 text-3xl font-bold sm:text-4xl">Thank you. <span className="text-[#FFB800]">One tap left.</span></h3>,
+      <p key="p" className="mt-2 text-[15px] text-[#A3A3A3]">WhatsApp has opened with your details filled in. Here's what happens next.</p>,
+      <ol key="ol" className="mt-7 space-y-3" data-testid="booking-success-steps">
+        {NEXT_STEPS.map(([title, text], i) => (
+          <li key={title} className="flex gap-4 rounded-xl border border-white/10 bg-[#050505] p-4">
+            <span className="label-mono mt-0.5 text-[#FFB800]">0{i + 1}</span>
+            <span>
+              <span className="block font-semibold text-white">{title}</span>
+              <span className="mt-1 block text-sm text-[#A3A3A3]">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>,
+      <div key="cta" className="mt-7 flex flex-col gap-3 sm:flex-row">
+        <a href={url} target="_blank" rel="noopener noreferrer" data-testid="booking-success-whatsapp-btn" className="btn-gold flex-1 justify-center">
+          Open WhatsApp again <ArrowUpRight size={18} />
+        </a>
+        <button data-testid="booking-success-close" onClick={onClose} className="btn-ghost justify-center">Back to the site</button>
+      </div>,
+    ].map((el) => (
+      <motion.div key={el.key} variants={{ hide: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } }}>{el}</motion.div>
+    ))}
+  </motion.div>
 );
 
 export const BookingModal = () => {
@@ -46,6 +74,7 @@ export const BookingModal = () => {
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
+  const [sentUrl, setSentUrl] = useState("");
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const close = (v) => {
@@ -57,7 +86,9 @@ export const BookingModal = () => {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim()) { setError("Please add your name and a phone / WhatsApp number."); return; }
     if (WHATSAPP_LINK.startsWith("[")) { setError("Booking isn't connected yet: the WhatsApp link has not been set."); return; }
-    window.open(bookingWhatsAppUrl(WHATSAPP_LINK, form), "_blank", "noopener,noreferrer");
+    const url = bookingWhatsAppUrl(WHATSAPP_LINK, form);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setSentUrl(url);
     trackEvent("generate_lead", { form: "book_call" });
     setForm(EMPTY); setStatus("done"); setError("");
   };
@@ -79,10 +110,10 @@ export const BookingModal = () => {
                 <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-80 -translate-x-1/2 rounded-full bg-[#FFB800]/15 blur-3xl" />
                 <Corners inset="12px" className="hidden sm:block" />
                 <div className="relative flex items-center justify-between">
-                  <Rec label="Free call · 1 step" />
+                  <Rec label={status === "done" ? "Almost booked" : "Free call · 1 step"} />
                   <Dialog.Close data-testid="booking-close-btn" aria-label="Close" className="grid h-10 w-10 place-items-center rounded-full border border-white/15 hover:border-[#FFB800]"><X size={18} /></Dialog.Close>
                 </div>
-                {status === "done" ? <Success onClose={() => close(false)} /> : (
+                {status === "done" ? <Success onClose={() => close(false)} url={sentUrl} /> : (
                   <>
                     <Dialog.Title className="relative mt-6 text-3xl font-bold sm:text-4xl">{BOOKING.title}</Dialog.Title>
                     <Dialog.Description id="booking-desc" className="relative mt-2 text-[15px] text-[#A3A3A3]">{BOOKING.intro}</Dialog.Description>

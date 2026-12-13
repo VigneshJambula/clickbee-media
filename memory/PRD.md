@@ -27,3 +27,4 @@ Follow-up: "can you make a scrolling animation of services and hover effects and
 - Static hosting: `yarn build` in /frontend outputs `build/` (also writes 404.html SPA fallback); `public/_redirects`, `frontend/vercel.json`, root `netlify.toml` added. Site assumes hosting at domain root.
 - Code pushed earlier to github.com/VigneshJambula/clickbee-media (static changes not yet pushed).
 - Backlog: set real WhatsApp link, real GA4/GTM/Meta IDs, real projects/testimonials; decide on Emergent platform scripts in public/index.html for external hosting.
+- Thank-you screen: after booking, modal shows branded 3-step next-steps screen with 'Open WhatsApp again' (Success in BookingModal.js).
