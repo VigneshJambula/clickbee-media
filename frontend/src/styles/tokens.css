@@ -1,0 +1,17 @@
+:root {
+  --cb-void: #050505;
+  --cb-obsidian: #0a0a0a;
+  --cb-panel: #111111;
+  --cb-line: rgba(255, 255, 255, 0.08);
+  --cb-gold: #ffb800;
+  --cb-gold-deep: #e6a500;
+  --cb-gold-glow: rgba(255, 184, 0, 0.16);
+  --cb-text: #ffffff;
+  --cb-body: #a3a3a3;
+  --cb-muted: #666666;
+  --cb-meta: #8c8c8c;
+  --cb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-display: "Sora", "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", "Manrope", monospace;
+}
